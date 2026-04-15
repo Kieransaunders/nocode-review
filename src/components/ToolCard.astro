@@ -1,0 +1,330 @@
+---
+import { Image } from "emdash/ui";
+
+interface Props {
+	rank?: number;
+	slug: string;
+	title: string;
+	website?: string | null;
+	affiliateLink?: string | null;
+	logo?: { id: string; src?: string | null; alt?: string | null } | null;
+	overview?: string | null;
+	category?: string | null;
+	voteCount?: number | null;
+	ratingOverall?: number | null;
+	freeTier?: boolean | null;
+}
+
+const {
+	rank,
+	slug,
+	title,
+	website,
+	affiliateLink,
+	logo,
+	overview,
+	category,
+	voteCount = 0,
+	ratingOverall,
+	freeTier,
+} = Astro.props;
+
+const visitHref = affiliateLink || website || `/tools/${slug}`;
+const isExternal = !!(affiliateLink || website);
+---
+
+<article class="tool-card">
+	{rank && <span class="tool-rank" aria-label={`Ranked #${rank}`}>#{rank}</span>}
+	<a href={`/tools/${slug}`} class="tool-logo-link" tabindex="-1" aria-hidden="true">
+		{
+			logo ? (
+				<Image image={logo} class="tool-logo" />
+			) : (
+				<div class="tool-logo-placeholder" aria-hidden="true">
+					{title[0]}
+				</div>
+			)
+		}
+	</a>
+	<div class="tool-info">
+		<a href={`/tools/${slug}`} class="tool-name">{title}</a>
+		{overview && <p class="tool-overview">{overview}</p>}
+		<div class="tool-meta">
+			{category && <span class="tool-category">{category}</span>}
+			{
+				freeTier && (
+					<span class="tool-badge tool-badge--free">
+						<svg
+							width="10"
+							height="10"
+							viewBox="0 0 10 10"
+							fill="currentColor"
+							aria-hidden="true"
+						>
+							<path d="M5 0L6.12 3.38H9.51L6.76 5.47L7.88 8.85L5 6.76L2.12 8.85L3.24 5.47L0.49 3.38H3.88L5 0Z" />
+						</svg>
+						Free tier
+					</span>
+				)
+			}
+			{
+				ratingOverall && (
+					<span class="tool-rating" aria-label={`Rating: ${ratingOverall} out of 10`}>
+						<span aria-hidden="true">★</span>
+						{ratingOverall}/10
+					</span>
+				)
+			}
+		</div>
+	</div>
+	<div class="tool-actions">
+		<a
+			href={visitHref}
+			target={isExternal ? "_blank" : undefined}
+			rel={isExternal ? "noopener noreferrer nofollow" : undefined}
+			class="tool-visit"
+		>
+			Visit
+			<svg
+				width="12"
+				height="12"
+				viewBox="0 0 12 12"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<path d="M5 2H2a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V7" />
+				<path d="M8 1h3v3" />
+				<path d="M11 1L6 6" />
+			</svg>
+		</a>
+		{website && !affiliateLink && <span class="tool-website">{website.replace(/^https?:\/\//, "")}</span>}
+	</div>
+</article>
+
+<style>
+	@media (prefers-reduced-motion: no-preference) {
+		.tool-card,
+		.tool-name,
+		.tool-visit,
+		.tool-badge,
+		.tool-category {
+			transition-property: border-color, box-shadow, color, background, opacity;
+			transition-duration: 150ms;
+			transition-timing-function: ease;
+		}
+	}
+
+	.tool-card {
+		display: flex;
+		align-items: center;
+		gap: var(--spacing-4);
+		padding: var(--spacing-4) var(--spacing-5);
+		background: var(--color-bg);
+		border: 1px solid var(--color-border-subtle);
+		border-radius: var(--radius-lg);
+		cursor: pointer;
+		text-decoration: none;
+	}
+
+	.tool-card:hover {
+		border-color: var(--color-border);
+		box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+	}
+
+	.tool-rank {
+		font-family: var(--font-heading);
+		font-size: var(--font-size-sm);
+		font-weight: 700;
+		color: var(--color-muted);
+		min-width: 2rem;
+		text-align: center;
+		flex-shrink: 0;
+	}
+
+	.tool-logo-link {
+		flex-shrink: 0;
+		display: block;
+		border-radius: var(--radius);
+		overflow: hidden;
+	}
+
+	.tool-logo-link:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
+	}
+
+	.tool-logo,
+	.tool-logo-placeholder {
+		width: 56px;
+		height: 56px;
+		border-radius: var(--radius);
+		object-fit: contain;
+		background: var(--color-surface);
+		display: block;
+	}
+
+	.tool-logo-placeholder {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-family: var(--font-heading);
+		font-size: var(--font-size-xl);
+		font-weight: 700;
+		color: var(--color-muted);
+		min-width: 56px;
+	}
+
+	.tool-info {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.tool-name {
+		font-family: var(--font-heading);
+		font-size: var(--font-size-base);
+		font-weight: 600;
+		color: var(--color-text);
+		text-decoration: none;
+		display: block;
+	}
+
+	.tool-name:hover {
+		color: var(--color-accent);
+	}
+
+	.tool-name:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
+		border-radius: 2px;
+	}
+
+	.tool-overview {
+		font-size: var(--font-size-sm);
+		color: var(--color-text-secondary);
+		margin-top: var(--spacing-1);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		max-width: 72ch;
+		line-height: var(--leading-normal);
+	}
+
+	.tool-meta {
+		display: flex;
+		align-items: center;
+		gap: var(--spacing-2);
+		margin-top: var(--spacing-2);
+		flex-wrap: wrap;
+	}
+
+	.tool-category {
+		font-size: var(--font-size-xs);
+		color: var(--color-accent);
+		background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+		padding: 2px var(--spacing-2);
+		border-radius: var(--radius-sm);
+		font-weight: 500;
+	}
+
+	.tool-badge {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		font-size: var(--font-size-xs);
+		padding: 2px var(--spacing-2);
+		border-radius: var(--radius-sm);
+		font-weight: 500;
+	}
+
+	.tool-badge--free {
+		color: #15803d;
+		background: color-mix(in srgb, var(--color-success) 12%, transparent);
+	}
+
+	.tool-rating {
+		font-size: var(--font-size-xs);
+		color: var(--color-muted);
+		display: inline-flex;
+		align-items: center;
+		gap: 3px;
+	}
+
+	.tool-rating span[aria-hidden] {
+		color: var(--color-gold);
+	}
+
+	.tool-actions {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: var(--spacing-1);
+		flex-shrink: 0;
+	}
+
+	.tool-visit {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--spacing-1);
+		min-height: 44px;
+		padding: 0 var(--spacing-4);
+		background: var(--color-accent);
+		color: var(--color-on-accent);
+		border-radius: var(--radius);
+		font-size: var(--font-size-sm);
+		font-weight: 600;
+		text-decoration: none;
+		cursor: pointer;
+		white-space: nowrap;
+	}
+
+	.tool-visit:hover {
+		background: var(--color-accent-hover);
+		color: var(--color-on-accent);
+	}
+
+	.tool-visit:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
+	}
+
+	.tool-website {
+		font-size: var(--font-size-xs);
+		color: var(--color-muted);
+		max-width: 120px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		text-align: right;
+	}
+
+	@media (max-width: 640px) {
+		.tool-card {
+			flex-wrap: wrap;
+			gap: var(--spacing-3);
+			padding: var(--spacing-3) var(--spacing-4);
+		}
+
+		.tool-rank {
+			display: none;
+		}
+
+		.tool-overview {
+			display: none;
+		}
+
+		.tool-actions {
+			width: 100%;
+			flex-direction: row;
+			justify-content: space-between;
+			align-items: center;
+		}
+
+		.tool-visit {
+			min-height: 44px;
+		}
+	}
+</style>

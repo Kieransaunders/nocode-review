@@ -1,0 +1,214 @@
+---
+interface Props {
+	toolId: string; // database ULID — entry.data.id
+	toolSlug: string; // slug — entry.id
+	voteCount: number;
+}
+
+const { toolId, toolSlug, voteCount } = Astro.props;
+---
+
+<div
+	class="vote-wrap"
+	data-tool-id={toolId}
+	data-tool-slug={toolSlug}
+	data-initial-count={voteCount}
+>
+	<button class="vote-btn" type="button" aria-label="Upvote this tool" aria-pressed="false">
+		<svg
+			class="vote-arrow"
+			width="14"
+			height="14"
+			viewBox="0 0 14 14"
+			fill="currentColor"
+			aria-hidden="true"
+		>
+			<path d="M7 1L13 10H1L7 1Z" />
+		</svg>
+		<span class="vote-count" aria-live="polite">{voteCount}</span>
+	</button>
+	<span class="vote-label" aria-hidden="true">Upvote</span>
+</div>
+
+<script>
+	document.querySelectorAll<HTMLElement>(".vote-wrap").forEach((wrap) => {
+		const toolId = wrap.dataset.toolId!;
+		const toolSlug = wrap.dataset.toolSlug!;
+		const storageKey = `voted:${toolSlug}`;
+		const btn = wrap.querySelector<HTMLButtonElement>(".vote-btn")!;
+		const countEl = wrap.querySelector<HTMLElement>(".vote-count")!;
+
+		// Restore voted state from previous session
+		if (localStorage.getItem(storageKey)) {
+			btn.classList.add("voted");
+			btn.disabled = true;
+			btn.setAttribute("aria-pressed", "true");
+			btn.setAttribute("aria-label", "Already upvoted");
+		}
+
+		btn.addEventListener("click", async () => {
+			if (btn.disabled) return;
+
+			// Optimistic update
+			btn.disabled = true;
+			btn.classList.add("pending");
+			btn.setAttribute("aria-pressed", "true");
+			const prev = parseInt(countEl.textContent ?? "0", 10);
+			countEl.textContent = String(prev + 1);
+
+			try {
+				const res = await fetch(`/api/tools/${toolId}/vote`, {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+				});
+
+				if (!res.ok) throw new Error("Vote failed");
+
+				const data = (await res.json()) as { voteCount: number };
+				countEl.textContent = String(data.voteCount);
+				localStorage.setItem(storageKey, "1");
+				btn.classList.remove("pending");
+				btn.classList.add("voted");
+				btn.setAttribute("aria-label", "Already upvoted");
+
+				// Success micro-animation
+				btn.classList.add("bounce");
+				btn.addEventListener(
+					"animationend",
+					() => btn.classList.remove("bounce"),
+					{ once: true },
+				);
+			} catch {
+				// Revert optimistic update on error
+				countEl.textContent = String(prev);
+				btn.disabled = false;
+				btn.classList.remove("pending");
+				btn.setAttribute("aria-pressed", "false");
+				btn.setAttribute("aria-label", "Upvote this tool");
+
+				// Show inline error briefly
+				const errEl = wrap.querySelector<HTMLElement>(".vote-error");
+				if (errEl) {
+					errEl.hidden = false;
+					setTimeout(() => {
+						errEl.hidden = true;
+					}, 3000);
+				}
+			}
+		});
+	});
+</script>
+
+<style>
+	.vote-wrap {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 2px;
+		position: relative;
+	}
+
+	.vote-btn {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 2px;
+		min-width: 44px;
+		min-height: 44px;
+		padding: var(--spacing-2);
+		background: var(--color-surface);
+		border: 1px solid var(--color-border-subtle);
+		border-radius: var(--radius);
+		color: var(--color-muted);
+		cursor: pointer;
+		font-size: var(--font-size-sm);
+		font-weight: 600;
+		font-family: var(--font-heading);
+		line-height: 1;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.vote-btn {
+			transition:
+				background 150ms ease,
+				border-color 150ms ease,
+				color 150ms ease,
+				transform 100ms ease;
+		}
+
+		.vote-btn.bounce {
+			animation: vote-bounce 200ms ease forwards;
+		}
+
+		@keyframes vote-bounce {
+			0% {
+				transform: scale(1);
+			}
+			50% {
+				transform: scale(1.18);
+			}
+			100% {
+				transform: scale(1);
+			}
+		}
+	}
+
+	.vote-btn:hover:not(:disabled) {
+		background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface));
+		border-color: var(--color-accent);
+		color: var(--color-accent);
+	}
+
+	.vote-btn:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
+	}
+
+	.vote-btn.voted {
+		background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface));
+		border-color: var(--color-accent);
+		color: var(--color-accent);
+		cursor: default;
+	}
+
+	.vote-btn.pending {
+		opacity: 0.7;
+		cursor: wait;
+	}
+
+	.vote-arrow {
+		flex-shrink: 0;
+	}
+
+	.vote-count {
+		font-size: var(--font-size-sm);
+		font-weight: 700;
+	}
+
+	.vote-label {
+		font-size: var(--font-size-xs);
+		color: var(--color-muted);
+		text-align: center;
+	}
+
+	/* Inline error shown on API failure */
+	.vote-error {
+		position: absolute;
+		top: 100%;
+		left: 50%;
+		transform: translateX(-50%);
+		margin-top: var(--spacing-1);
+		background: #fef2f2;
+		border: 1px solid #fca5a5;
+		color: #dc2626;
+		font-size: var(--font-size-xs);
+		padding: 2px var(--spacing-2);
+		border-radius: var(--radius-sm);
+		white-space: nowrap;
+		z-index: 10;
+	}
+</style>
+
+<!-- Inline error element — hidden by default, revealed by script on API failure -->
+<div class="vote-error" role="alert" hidden>Failed to vote. Try again.</div>

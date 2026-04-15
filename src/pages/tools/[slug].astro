@@ -1,0 +1,512 @@
+---
+import { getEmDashEntry, getEmDashCollection, getEntryTerms } from "emdash";
+import { Image, PortableText, Comments, CommentForm } from "emdash/ui";
+import Base from "../../layouts/Base.astro";
+import VoteButton from "../../components/VoteButton.astro";
+
+const { slug } = Astro.params;
+if (!slug) return Astro.redirect("/tools");
+
+const { entry: tool, cacheHint } = await getEmDashEntry("tools", slug);
+if (!tool) return Astro.redirect("/404");
+Astro.cache.set(cacheHint);
+
+const categories = await getEntryTerms("tools", tool.data.id, "category");
+
+// Find comparisons that reference this tool
+const { entries: allComparisons, cacheHint: compCacheHint } = await getEmDashCollection("comparisons");
+Astro.cache.set(compCacheHint);
+const relatedComparisons = allComparisons.filter(
+	(c) => c.data.tool_a === tool.data.id || c.data.tool_b === tool.data.id,
+);
+
+const pros = tool.data.pros?.split(",").map((s: string) => s.trim()).filter(Boolean) ?? [];
+const cons = tool.data.cons?.split(",").map((s: string) => s.trim()).filter(Boolean) ?? [];
+const features = tool.data.features?.split(",").map((s: string) => s.trim()).filter(Boolean) ?? [];
+
+const ratings = [
+	{ label: "Overall", value: tool.data.rating_overall },
+	{ label: "Usability", value: tool.data.rating_usability },
+	{ label: "Value for Money", value: tool.data.rating_value },
+].filter((r) => r.value != null);
+---
+
+<Base
+	title={tool.data.title ?? slug}
+	description={tool.data.overview}
+	type="article"
+	content={{ collection: "tools", id: tool.data.id, slug: tool.id }}
+>
+	<div class="tool-detail">
+
+		<!-- Hero -->
+		<div class="hero">
+			<div class="hero-main">
+				{tool.data.logo && (
+					<div class="hero-logo">
+						<Image image={tool.data.logo} />
+					</div>
+				)}
+				<div class="hero-info">
+					<div class="hero-meta">
+						{categories.map((c) => (
+							<a href={`/tools?category=${c.slug}`} class="category-badge">{c.label}</a>
+						))}
+						{tool.data.free_tier && <span class="badge">Free tier</span>}
+						{tool.data.free_for_nonprofits && <span class="badge">Free for nonprofits</span>}
+					</div>
+					<h1 class="hero-title">{tool.data.title}</h1>
+					{tool.data.overview && <p class="hero-overview">{tool.data.overview}</p>}
+					<div class="hero-actions">
+						{tool.data.affiliate_link && (
+							<a
+								href={tool.data.affiliate_link}
+								target="_blank"
+								rel="noopener noreferrer nofollow"
+								class="btn-visit"
+							>
+								Visit {tool.data.title} ↗
+							</a>
+						)}
+						{tool.data.website && (
+							<span class="website-display">{tool.data.website.replace(/^https?:\/\//, "")}</span>
+						)}
+					</div>
+				</div>
+			</div>
+			<VoteButton
+				toolId={tool.data.id}
+				toolSlug={tool.id}
+				voteCount={tool.data.vote_count ?? 0}
+			/>
+		</div>
+
+		<!-- Ratings -->
+		{ratings.length > 0 && (
+			<section class="section ratings-section">
+				<h2 class="section-title">Ratings</h2>
+				<div class="ratings-grid">
+					{ratings.map((r) => (
+						<div class="rating-item">
+							<div class="rating-label">{r.label}</div>
+							<div class="rating-bar-wrap">
+								<div class="rating-bar" style={`width: ${(r.value! / 10) * 100}%`}></div>
+							</div>
+							<div class="rating-value">{r.value}/10</div>
+						</div>
+					))}
+				</div>
+			</section>
+		)}
+
+		<!-- Pricing -->
+		{tool.data.cost && (
+			<section class="section">
+				<h2 class="section-title">Pricing</h2>
+				<p class="cost-text">{tool.data.cost}</p>
+			</section>
+		)}
+
+		<!-- Features -->
+		{features.length > 0 && (
+			<section class="section">
+				<h2 class="section-title">Key Features</h2>
+				<ul class="feature-list">
+					{features.map((f) => <li>{f}</li>)}
+				</ul>
+			</section>
+		)}
+
+		<!-- Pros / Cons -->
+		{(pros.length > 0 || cons.length > 0) && (
+			<section class="section pros-cons">
+				{pros.length > 0 && (
+					<div class="pros">
+						<h2 class="section-title pros-title">Pros</h2>
+						<ul>
+							{pros.map((p) => <li>{p}</li>)}
+						</ul>
+					</div>
+				)}
+				{cons.length > 0 && (
+					<div class="cons">
+						<h2 class="section-title cons-title">Cons</h2>
+						<ul>
+							{cons.map((c) => <li>{c}</li>)}
+						</ul>
+					</div>
+				)}
+			</section>
+		)}
+
+		<!-- Screenshots -->
+		{(tool.data.screenshot_1 || tool.data.screenshot_2 || tool.data.screenshot_3) && (
+			<section class="section">
+				<h2 class="section-title">Screenshots</h2>
+				<div class="screenshots">
+					{tool.data.screenshot_1 && <Image image={tool.data.screenshot_1} class="screenshot" />}
+					{tool.data.screenshot_2 && <Image image={tool.data.screenshot_2} class="screenshot" />}
+					{tool.data.screenshot_3 && <Image image={tool.data.screenshot_3} class="screenshot" />}
+				</div>
+			</section>
+		)}
+
+		<!-- Full review -->
+		{tool.data.content && (
+			<section class="section review-section">
+				<h2 class="section-title">Full Review</h2>
+				<div class="review-body">
+					<PortableText value={tool.data.content} />
+				</div>
+			</section>
+		)}
+
+		<!-- Problem solved -->
+		{tool.data.problem_solved && (
+			<section class="section">
+				<h2 class="section-title">What problem does it solve?</h2>
+				<p class="problem-text">{tool.data.problem_solved}</p>
+			</section>
+		)}
+
+		<!-- Related comparisons -->
+		{relatedComparisons.length > 0 && (
+			<section class="section">
+				<h2 class="section-title">Comparisons</h2>
+				<div class="comp-grid">
+					{relatedComparisons.map((comp) => (
+						<a href={`/comparisons/${comp.id}`} class="comp-card">
+							<div class="comp-title">{comp.data.title}</div>
+							{comp.data.excerpt && <div class="comp-excerpt">{comp.data.excerpt}</div>}
+						</a>
+					))}
+				</div>
+			</section>
+		)}
+
+		<!-- Comments -->
+		<section class="section">
+			<h2 class="section-title">Comments</h2>
+			<Comments entryId={tool.data.id} collection="tools" />
+			<CommentForm entryId={tool.data.id} collection="tools" />
+		</section>
+
+	</div>
+</Base>
+
+<style>
+	.tool-detail {
+		max-width: 800px;
+		margin: 0 auto;
+		padding: var(--spacing-12) var(--spacing-6);
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-12);
+	}
+
+	/* Hero */
+	.hero {
+		display: flex;
+		gap: var(--spacing-6);
+		align-items: flex-start;
+	}
+
+	.hero-main {
+		display: flex;
+		gap: var(--spacing-5);
+		align-items: flex-start;
+		flex: 1;
+	}
+
+	.hero-logo img {
+		width: 80px;
+		height: 80px;
+		border-radius: var(--radius-lg);
+		object-fit: contain;
+		background: var(--color-surface);
+		flex-shrink: 0;
+	}
+
+	.hero-info {
+		flex: 1;
+	}
+
+	.hero-meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--spacing-2);
+		margin-bottom: var(--spacing-2);
+	}
+
+	.category-badge {
+		font-size: var(--font-size-xs);
+		color: var(--color-accent);
+		background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+		padding: 2px var(--spacing-2);
+		border-radius: var(--radius);
+		text-decoration: none;
+		font-weight: 500;
+	}
+
+	.category-badge:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
+	}
+
+	.badge {
+		font-size: var(--font-size-xs);
+		color: var(--color-text-secondary);
+		background: var(--color-surface);
+		padding: 2px var(--spacing-2);
+		border-radius: var(--radius);
+	}
+
+	.hero-title {
+		font-size: var(--font-size-3xl);
+		font-weight: 700;
+		letter-spacing: var(--tracking-tight);
+	}
+
+	.hero-overview {
+		margin-top: var(--spacing-3);
+		font-size: var(--font-size-lg);
+		color: var(--color-text-secondary);
+		line-height: var(--leading-relaxed);
+		max-width: 72ch;
+	}
+
+	.hero-actions {
+		display: flex;
+		align-items: center;
+		gap: var(--spacing-4);
+		margin-top: var(--spacing-4);
+	}
+
+	.btn-visit {
+		display: inline-block;
+		padding: var(--spacing-3) var(--spacing-6);
+		background: var(--color-accent);
+		color: white;
+		border-radius: var(--radius);
+		font-weight: 600;
+		text-decoration: none;
+		min-height: 44px;
+		display: flex;
+		align-items: center;
+		cursor: pointer;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.btn-visit {
+			transition: background var(--transition-fast);
+		}
+	}
+
+	.btn-visit:hover {
+		background: var(--color-accent-hover);
+		color: white;
+	}
+
+	.btn-visit:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
+	}
+
+	.website-display {
+		font-size: var(--font-size-sm);
+		color: var(--color-muted);
+	}
+
+	/* Section */
+	.section {
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-4);
+	}
+
+	.section-title {
+		font-size: var(--font-size-sm);
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: var(--tracking-wider);
+		color: var(--color-muted);
+	}
+
+	/* Ratings */
+	.ratings-grid {
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-3);
+	}
+
+	.rating-item {
+		display: grid;
+		grid-template-columns: 140px 1fr 48px;
+		align-items: center;
+		gap: var(--spacing-3);
+	}
+
+	.rating-label {
+		font-size: var(--font-size-sm);
+		color: var(--color-text-secondary);
+	}
+
+	.rating-bar-wrap {
+		background: var(--color-surface);
+		border-radius: 999px;
+		height: 6px;
+		overflow: hidden;
+	}
+
+	.rating-bar {
+		height: 100%;
+		background: var(--color-accent);
+		border-radius: 999px;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.rating-bar {
+			transition: width 0.6s ease;
+		}
+	}
+
+	.rating-value {
+		font-size: var(--font-size-sm);
+		font-weight: 600;
+		color: var(--color-text);
+		text-align: right;
+	}
+
+	/* Pros / Cons */
+	.pros-cons {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--spacing-6);
+	}
+
+	.pros ul, .cons ul {
+		list-style: none;
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-2);
+	}
+
+	.pros li::before {
+		content: "✓ ";
+		color: #22c55e;
+		font-weight: 600;
+	}
+
+	.cons li::before {
+		content: "✕ ";
+		color: #ef4444;
+		font-weight: 600;
+	}
+
+	.pros li, .cons li {
+		font-size: var(--font-size-sm);
+		color: var(--color-text-secondary);
+		line-height: var(--leading-relaxed);
+	}
+
+	/* Screenshots */
+	.screenshots {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+		gap: var(--spacing-3);
+	}
+
+	.screenshot {
+		border-radius: var(--radius);
+		width: 100%;
+		height: auto;
+	}
+
+	/* Review */
+	.review-body {
+		font-size: var(--font-size-base);
+		line-height: var(--leading-relaxed);
+		color: var(--color-text-secondary);
+		max-width: 72ch;
+	}
+
+	/* Comparisons */
+	.comp-grid {
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		gap: var(--spacing-3);
+	}
+
+	.comp-card {
+		padding: var(--spacing-4);
+		border: 1px solid var(--color-border-subtle);
+		border-radius: var(--radius-lg);
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.comp-card {
+			transition: border-color var(--transition-fast);
+		}
+	}
+
+	.comp-card:hover {
+		border-color: var(--color-accent);
+	}
+
+	.comp-card:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
+	}
+
+	.comp-title {
+		font-size: var(--font-size-sm);
+		font-weight: 600;
+		color: var(--color-text);
+	}
+
+	.comp-excerpt {
+		font-size: var(--font-size-xs);
+		color: var(--color-muted);
+		margin-top: var(--spacing-1);
+	}
+
+	/* Misc */
+	.cost-text, .problem-text {
+		font-size: var(--font-size-base);
+		color: var(--color-text-secondary);
+		line-height: var(--leading-relaxed);
+	}
+
+	.feature-list {
+		list-style: disc;
+		padding-left: var(--spacing-5);
+		display: flex;
+		flex-direction: column;
+		gap: var(--spacing-2);
+	}
+
+	.feature-list li {
+		font-size: var(--font-size-sm);
+		color: var(--color-text-secondary);
+	}
+
+	@media (max-width: 600px) {
+		.pros-cons, .comp-grid {
+			grid-template-columns: 1fr;
+		}
+
+		.hero {
+			flex-direction: column;
+		}
+
+		.hero-main {
+			flex-direction: column;
+		}
+
+		.rating-item {
+			grid-template-columns: 120px 1fr 40px;
+		}
+	}
+</style>

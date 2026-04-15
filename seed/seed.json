@@ -1,0 +1,108 @@
+{
+	"$schema": "https://emdashcms.com/seed.schema.json",
+	"version": "1",
+	"meta": {
+		"name": "NoCode Reviewer",
+		"description": "Reviews, ratings, and comparisons for no-code, AI, and open-source tools",
+		"author": "iConnectIT"
+	},
+	"settings": {
+		"title": "NoCode Reviewer",
+		"tagline": "Find the right tool. Skip the hype."
+	},
+	"collections": [
+		{
+			"slug": "tools",
+			"label": "Tools",
+			"labelSingular": "Tool",
+			"supports": ["drafts", "revisions", "search", "seo"],
+			"commentsEnabled": true,
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Name",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{ "slug": "website", "label": "Website URL", "type": "string" },
+				{ "slug": "affiliate_link", "label": "Affiliate Link", "type": "string" },
+				{ "slug": "logo", "label": "Logo", "type": "image" },
+				{ "slug": "overview", "label": "Overview", "type": "text", "searchable": true },
+				{ "slug": "content", "label": "Full Review", "type": "portableText", "searchable": true },
+				{ "slug": "free_tier", "label": "Free Tier Available?", "type": "boolean" },
+				{ "slug": "free_for_nonprofits", "label": "Free for Nonprofits?", "type": "boolean" },
+				{ "slug": "problem_solved", "label": "Problem Solved", "type": "text" },
+				{ "slug": "pros", "label": "Pros", "type": "text" },
+				{ "slug": "cons", "label": "Cons", "type": "text" },
+				{ "slug": "rating_overall", "label": "Overall Rating (1-10)", "type": "integer" },
+				{ "slug": "rating_usability", "label": "Usability (1-10)", "type": "integer" },
+				{ "slug": "rating_value", "label": "Value for Money (1-10)", "type": "integer" },
+				{ "slug": "features", "label": "Key Features", "type": "text" },
+				{ "slug": "cost", "label": "Pricing", "type": "string" },
+				{ "slug": "screenshot_1", "label": "Screenshot 1", "type": "image" },
+				{ "slug": "screenshot_2", "label": "Screenshot 2", "type": "image" },
+				{ "slug": "screenshot_3", "label": "Screenshot 3", "type": "image" },
+				{ "slug": "featured", "label": "Featured on Homepage?", "type": "boolean" },
+				{ "slug": "vote_count", "label": "Vote Count", "type": "integer" }
+			]
+		},
+		{
+			"slug": "comparisons",
+			"label": "Comparisons",
+			"labelSingular": "Comparison",
+			"supports": ["drafts", "revisions", "search", "seo"],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{ "slug": "featured_image", "label": "Featured Image", "type": "image" },
+				{ "slug": "tool_a", "label": "Tool A", "type": "reference", "collection": "tools" },
+				{ "slug": "tool_b", "label": "Tool B", "type": "reference", "collection": "tools" },
+				{ "slug": "content", "label": "Comparison", "type": "portableText", "searchable": true },
+				{ "slug": "excerpt", "label": "Excerpt", "type": "text" }
+			]
+		}
+	],
+	"taxonomies": [
+		{
+			"name": "category",
+			"label": "Categories",
+			"labelSingular": "Category",
+			"hierarchical": false,
+			"collections": ["tools"],
+			"terms": [
+				{ "slug": "website-builder", "label": "Website Builder" },
+				{ "slug": "app-builder", "label": "App Builder" },
+				{ "slug": "automation", "label": "Automation" },
+				{ "slug": "database", "label": "Database" },
+				{ "slug": "productivity", "label": "Productivity" },
+				{ "slug": "ecommerce", "label": "E-Commerce" },
+				{ "slug": "analytics", "label": "Analytics" },
+				{ "slug": "ai", "label": "AI Tools" }
+			]
+		}
+	],
+	"menus": [
+		{
+			"name": "primary",
+			"label": "Primary Navigation",
+			"items": [
+				{ "type": "custom", "label": "Tools", "url": "/tools" },
+				{ "type": "custom", "label": "Comparisons", "url": "/comparisons" }
+			]
+		}
+	],
+	"widgetAreas": [
+		{
+			"name": "footer",
+			"label": "Footer",
+			"description": "Widgets displayed in the site footer",
+			"widgets": []
+		}
+	]
+}
